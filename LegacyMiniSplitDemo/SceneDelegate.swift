@@ -16,7 +16,19 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Use this method to optionally configure and attach the UIWindow `window` to the provided UIWindowScene `scene`.
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
-        guard let _ = (scene as? UIWindowScene) else { return }
+        guard let windowScene = scene as? UIWindowScene else { return }
+
+        let window = UIWindow(windowScene: windowScene)
+
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            window.rootViewController = makePadRoot()
+        }
+        else {
+            window.rootViewController = makePhoneRoot()
+        }
+        
+        self.window = window
+        window.makeKeyAndVisible()
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
@@ -50,3 +62,32 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 }
 
+extension SceneDelegate {
+    
+    func makePhoneRoot() -> UIViewController {
+        let storyboard = UIStoryboard(name: "Main_iPhone", bundle: nil)
+        if let nav = storyboard.instantiateViewController(identifier: "MasterNavController") as? UINavigationController {
+            return nav
+        }
+        else {
+            return WiringErrorViewController(message: "Expected initial UINavigationController in Main_iPhone storyboard")
+        }
+    }
+    
+    func makePadRoot() -> UIViewController {
+        let storyboard = UIStoryboard(name: "Main_iPad", bundle: nil)
+        if let split = storyboard.instantiateViewController(identifier: "LegacySplitViewController") as? LegacySplitViewController,
+           let master = storyboard.instantiateViewController(identifier: "MasterViewController") as? MasterViewController,
+           let detail = storyboard.instantiateViewController(identifier: "DetailViewController") as? DetailPlaceholderViewController {
+            let masterNav = UINavigationController(rootViewController: master)
+            let detailNav = UINavigationController(rootViewController: detail)
+            
+            split.masterNav = masterNav
+            split.detailNav = detailNav
+            return split
+        }
+        else {
+            return WiringErrorViewController(message: "LegacySplitViewController not found")
+        }
+    }
+}
